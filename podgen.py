@@ -27,23 +27,35 @@ def main():
     html_text = requests.get(PODCASTPAGE).text
     soup = BeautifulSoup(html_text, "html.parser")
     
-    for recPage in soup.find("div", {"id": "ctl00_ContentPlaceHolder1_ctl00_SiscomRegistrazioni1_Panel1"}).find_all("a", href=True):
-        # parse mp3 page
-        desc = recPage.text
+    cards = soup.find("div", id="ctl00_ContentPlaceHolder1_ctl00_SiscomRegistrazioni1_Panel1").find_all("div", class_="card-body")
+    for card in reversed(cards):
+        link = card.find("a")
         url = urljoin(PODCASTPAGE, link["href"])
         print(url)
         
+        date = card.find("span", class_="data u-grey-light").text
+        dt = datetime.strptime(date + " 21:00:00 +0100", "%d/%m/%Y %H:%M:%S %z")
+
+        # parse mp3 page
         html_text = requests.get(url).text
         soup = BeautifulSoup(html_text, "html.parser")
+
+        panel = soup.find("div", id="ctl00_ContentPlaceHolder1_ctl00_SiscomDettaglioRegistrazioni1_Panel1")
+        allegati = panel.find("span", id="documentiAllegati") or panel.find("span", id="Collegamenti")
+        if allegati is None:
+            continue
+
+        # Trova tutti i link che sono dopo la scritta "Documenti allegati"
+        following_links = set(allegati.find_all_next("a", href=True))
+        # ma che sono anche nel panel
+        recs = [a for a in panel.find_all("a", href=True) if a in following_links]
+
         # Ci possono essere più registrazioni per consiglio comunale
-        recs = soup.find("div", {"id": "ctl00_ContentPlaceHolder1_ctl00_SiscomDettaglioRegistrazioni1_Panel1"}).findAll("a", href=True)
-        
         for rec in recs:
             if rec is not None:
                 fe = fg.add_entry()
                 mp3 = urljoin(url, rec["href"])
                 title = rec.text
-                dt = datetime.strptime(desc[desc.find("-")+2:] + " 21:00:00 +0100", "%d/%m/%Y %H:%M:%S %z")
                 fe.id(mp3)
                 fe.title(title)
                 fe.description(title)
