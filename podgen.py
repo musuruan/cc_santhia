@@ -4,6 +4,7 @@ from datetime import datetime
 import requests
 from feedgen.feed import FeedGenerator
 from bs4 import BeautifulSoup
+from urllib.parse import urljoin
 
 BASEURL = "https://www.comune.santhia.vc.it/"
 PODCASTPAGE = BASEURL + "registrazioni?RTipo=24"
@@ -28,8 +29,8 @@ def main():
     
     for recPage in soup.find("div", {"id": "ctl00_ContentPlaceHolder1_ctl00_SiscomRegistrazioni1_Panel1"}).find_all("a", href=True):
         # parse mp3 page
-        url = BASEURL + recPage["href"]
         desc = recPage.text
+        url = urljoin(PODCASTPAGE, link["href"])
         print(url)
         
         html_text = requests.get(url).text
@@ -40,9 +41,7 @@ def main():
         for rec in recs:
             if rec is not None:
                 fe = fg.add_entry()
-                mp3 = rec["href"]
-                if not mp3.startswith("http"):
-                    mp3 = BASEURL + mp3
+                mp3 = urljoin(url, rec["href"])
                 title = rec.text
                 dt = datetime.strptime(desc[desc.find("-")+2:] + " 21:00:00 +0100", "%d/%m/%Y %H:%M:%S %z")
                 fe.id(mp3)
