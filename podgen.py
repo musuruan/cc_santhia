@@ -51,8 +51,7 @@ def main():
                 fe.published(dt)
                 fe.enclosure(mp3, 0, "audio/mpeg")
 
-    fg.rss_str(pretty=True)
-    fg.rss_file(PODCASTNAME)
+    fg.rss_file(PODCASTNAME, pretty=True)
 
 if __name__ == "__main__":
     main()
